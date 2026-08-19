@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Ten</title>
+<style>
+:root {
+  --paper:      #faf8f4;
+  --ink:        #1b1917;
+  --ink-soft:   #5c564e;
+  --ink-faint:  #918a80;
+  --rule:       #e6e0d6;
+  --rule-soft:  #efeae1;
+  --accent:     #4a6b7c;
+  --quiet-bg:   #f3efe8;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:     #16171a;
+    --ink:       #e9e5de;
+    --ink-soft:  #a8a29a;
+    --ink-faint: #6e6862;
+    --rule:      #2b2c31;
+    --rule-soft: #232429;
+    --accent:    #86aabd;
+    --quiet-bg:  #1d1e22;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:     #16171a;
+  --ink:       #e9e5de;
+  --ink-soft:  #a8a29a;
+  --ink-faint: #6e6862;
+  --rule:      #2b2c31;
+  --rule-soft: #232429;
+  --accent:    #86aabd;
+  --quiet-bg:  #1d1e22;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ---------- frame ---------- */
+.app { min-height: 100dvh; display: flex; flex-direction: column; }
+.wrap { width: 100%; max-width: 46rem; margin: 0 auto; padding: 0 1.5rem; }
+.wrap-wide { max-width: 64rem; }
+
+.bar {
+  flex: 0 0 auto;
+  padding: 1.1rem 0 0.9rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+  color: var(--ink-faint);
+}
+.bar-inner { display: flex; align-items: baseline; gap: 1.25rem; }
+.bar-inner .spacer { flex: 1 1 auto; }
+.bottom { padding: 0.9rem 0 1.4rem; }
+
+main { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+main .wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+
+/* ---------- type ---------- */
+.phase-name { color: var(--ink-soft); }
+.clock { font-variant-numeric: tabular-nums; color: var(--ink-faint); }
+.metric { font-variant-numeric: tabular-nums; color: var(--ink); }
+.metric.dim { color: var(--ink-faint); }
+.note { color: var(--ink-faint); font-size: 0.75rem; letter-spacing: 0.045em; }
+.warn { color: var(--accent); }
+
+.prompt {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.4;
+  margin: 0;
+  color: var(--ink);
+}
+.prompt-small {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  margin: 0 0 1.25rem;
+}
+
+/* ---------- writing surface ---------- */
+.writing, .reading {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  line-height: 1.75;
+  color: var(--ink);
+}
+textarea.writing {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 12rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  resize: none;
+  outline: none;
+  caret-color: var(--accent);
+}
+textarea.writing::placeholder { color: var(--ink-faint); }
+textarea.writing:focus-visible { outline: none; }
+
+.read-large {
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  line-height: 2.05;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 12rem;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  resize: none;
+  outline: none;
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+
+.source {
+  font-family: var(--serif);
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--ink-faint);
+  border-left: 1px solid var(--rule);
+  padding-left: 1rem;
+  margin: 0 0 1.5rem;
+  max-height: 8.5rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* ---------- phase 2 layout ---------- */
+.work {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  min-height: 0;
+}
+.work > .editor { display: flex; flex-direction: column; min-height: 0; }
+@media (min-width: 62rem) {
+  .work { grid-template-columns: minmax(0, 1fr) 14rem; gap: 2.5rem; }
+}
+
+.move {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 2px solid var(--rule);
+  padding: 0.1rem 0 0.1rem 0.9rem;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.move:hover { border-left-color: var(--accent); }
+.move-label {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-bottom: 0.5rem;
+}
+.move-text {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.08rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.move-next {
+  display: block;
+  margin-top: 0.85rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+}
+
+/* ---------- controls ---------- */
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+  color: var(--ink-faint);
+  cursor: pointer;
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule);
+}
+button.link:hover { color: var(--ink); border-bottom-color: var(--ink-faint); }
+button.link[disabled] { opacity: 0.45; cursor: default; border-bottom-color: transparent; }
+
+button.action {
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 0.45rem 1.1rem;
+  font: inherit;
+  font-size: 0.8rem;
+  letter-spacing: 0.045em;
+  color: var(--ink);
+  cursor: pointer;
+}
+button.action:hover { border-color: var(--ink-faint); }
+button.action.primary { border-color: var(--ink-faint); }
+
+input.field {
+  font: inherit;
+  font-size: 0.9rem;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  color: var(--ink);
+  background: var(--quiet-bg);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+}
+
+/* ---------- start screen ---------- */
+.start { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding: 3rem 0; gap: 2rem; }
+.start-actions { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+
+/* ---------- lists ---------- */
+.list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-soft); }
+.list li { border-bottom: 1px solid var(--rule-soft); }
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0.85rem 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.row:hover .row-prompt { color: var(--accent); }
+.row-date { flex: 0 0 5.5rem; font-size: 0.75rem; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
+.row-prompt {
+  flex: 1 1 auto;
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-ratio { flex: 0 0 auto; font-size: 0.8rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.pager { display: flex; gap: 1.5rem; align-items: center; padding: 1.25rem 0; }
+
+section.block { padding: 1.75rem 0; border-bottom: 1px solid var(--rule-soft); }
+section.block:last-child { border-bottom: 0; }
+h2.h {
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 500;
+  margin: 0 0 1rem;
+}
+p.body { font-size: 0.9rem; line-height: 1.6; color: var(--ink-soft); margin: 0 0 1rem; max-width: 34rem; }
+.stack { display: flex; flex-direction: column; gap: 0.75rem; align-items: flex-start; max-width: 26rem; }
+
+details.versions { margin-top: 2.5rem; }
+details.versions summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+  color: var(--ink-faint);
+}
+details.versions .v { margin: 1.5rem 0 0; }
+details.versions .v h3 {
+  font-size: 0.7rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 500;
+  margin: 0 0 0.5rem;
+}
+.text-block {
+  font-family: var(--serif);
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+/* ---------- chart ---------- */
+.chart-wrap { position: relative; margin: 0 0 0.5rem; }
+.chart-scroll { overflow-x: auto; }
+/* Uniform scaling: the viewBox aspect is pinned in CSS so marks never distort,
+   and strokes are held at their authored width regardless of display size. */
+svg.chart { display: block; width: 100%; height: auto; aspect-ratio: 720 / 150; overflow: visible; }
+svg.chart line, svg.chart path { vector-effect: non-scaling-stroke; }
+svg.chart .grid { stroke: var(--rule-soft); stroke-width: 1; }
+svg.chart .target { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 3 4; }
+svg.chart .axis-label { fill: var(--ink-faint); font-size: 9px; font-family: var(--sans); letter-spacing: 0.04em; }
+svg.chart .series { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+svg.chart .dot { fill: var(--accent); stroke: var(--paper); stroke-width: 2; }
+svg.chart .dot.on { r: 5; }
+svg.chart .crosshair { stroke: var(--rule); stroke-width: 1; }
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.72rem;
+  color: var(--ink);
+  white-space: nowrap;
+  transform: translate(-50%, -125%);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.tip .tip-date { color: var(--ink-faint); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Ten — a 10-minute daily writing drill.
+   Local, single-user, no backend. State lives in localStorage.
+   ============================================================ */
+
+const PHASES = [
+  { key: "draft",   label: "Draft",      secs: 180 },
+  { key: "expand",  label: "Expand",     secs: 240 },
+  { key: "tighten", label: "Tighten",    secs: 120 },
+  { key: "final",   label: "Read aloud", secs: 60  },
+];
+
+const MOVES = [
+  { name: "Why",               text: "Add a because to your strongest sentence." },
+  { name: "So what",           text: "What happened as a result? Add it." },
+  { name: "Like what",         text: "Name one concrete example, number, or tool." },
+  { name: "Compared to what",  text: "What did you not do, and why? Use rather than or instead of." },
+  { name: "Which one",         text: "Add a which or that clause to specify a noun." },
+  { name: "And then",          text: "What came next?" },
+];
+
+const PROMPTS = [
+  "Explain a bug you hit this week and what actually caused it.",
+  "Explain a design decision you made and what you gave up for it.",
+  "Explain why you chose one library or approach over another.",
+  "Explain something in your codebase you'd change if you had two free days.",
+  "Explain a thing a teammate did that made your work easier.",
+  "Explain what your current project does, to someone outside your team.",
+  "Explain something you learned this week that surprised you.",
+  "Explain a trade-off you're currently unsure about.",
+  "Explain the last piece of code you deleted and why it could go.",
+  "Explain how a request travels through your service, end to end.",
+  "Explain a piece of your system that only you understand, and why that happened.",
+  "Explain the last production incident you touched and what you changed afterwards.",
+  "Explain a test you wrote that caught something real.",
+  "Explain why a build or deploy in your project is slower than it should be.",
+  "Explain a piece of legacy code you're afraid to touch, and what makes it frightening.",
+  "Explain a decision your team made before you joined that you now understand.",
+  "Explain what you would tell a new joiner in their first week on your project.",
+  "Explain a dependency you'd remove if you could, and what would replace it.",
+  "Explain the last code review comment you disagreed with.",
+  "Explain a metric or log line you added, and what question it answers.",
+  "Explain how your service behaves when its database gets slow.",
+  "Explain something you did this week that you couldn't have done a year ago.",
+  "Explain a workaround in your codebase and the real fix it stands in for.",
+  "Explain a meeting this week and what was actually decided.",
+  "Explain a task that took longer than you estimated, and where the time went.",
+  "Explain a piece of your architecture to someone who asks why it isn't one service.",
+  "Explain a config value in your project and what happens if it's wrong.",
+  "Explain the last thing you had to look up twice.",
+  "Explain how you'd know your service was down before a user told you.",
+  "Explain a feature you shipped and who it was actually for.",
+  "Explain what your service does when a downstream call times out.",
+  "Explain a naming choice in your code that you'd defend.",
+  "Explain the gap between how your system is documented and how it actually behaves.",
+  "Explain a data model in your project and one thing it can't represent.",
+  "Explain a manual step in your team's process that still isn't automated, and why.",
+  "Explain a question you asked this week and what the answer changed.",
+  "Explain the riskiest change you made this month.",
+  "Explain a tool you use daily and what you'd lose without it.",
+  "Explain something you're currently blocked on, and what would unblock it.",
+  "Explain a piece of feedback you got and what you did with it.",
+  "Explain a performance problem you fixed and how you found it.",
+  "Explain why one of your team's alerts fires too often.",
+];
+
+const K_SESSIONS = "ten.sessions";
+const K_ACTIVE   = "ten.active";
+const K_SETTINGS = "ten.settings";
+
+const TARGET_RATIO = 1.6;
+const FLOOR_RATIO  = 1.3;
+const PAGE_SIZE    = 20;
+const REROLL_LIMIT = 2;
+const STALE_MS     = 10 * 60 * 1000;
+
+/* ---------------- storage ---------------- */
+
+function read(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch (e) {
+    return fallback;
+  }
+}
+function write(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* quota or private mode */ }
+}
+function drop(key) {
+  try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+}
+
+function loadSessions() {
+  const s = read(K_SESSIONS, []);
+  return Array.isArray(s) ? s : [];
+}
+function loadSettings() {
+  const s = read(K_SETTINGS, {});
+  return (s && typeof s === "object") ? s : {};
+}
+
+/* ---------------- helpers ---------------- */
+
+function words(text) {
+  const m = String(text || "").match(/\S+/g);
+  return m ? m.length : 0;
+}
+function ratioOf(session) {
+  const d = session.counts.draft;
+  return d > 0 ? session.counts.expand / d : 0;
+}
+function clock(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return m + ":" + String(s).padStart(2, "0");
+}
+function shortDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+function longDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function pickPrompt(avoid) {
+  const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+  const recent = new Set(
+    loadSessions().filter(s => new Date(s.date).getTime() >= cutoff).map(s => s.prompt)
+  );
+  (avoid || []).forEach(p => recent.add(p));
+  let pool = PROMPTS.filter(p => !recent.has(p));
+  if (pool.length === 0) pool = PROMPTS.filter(p => !(avoid || []).includes(p));
+  if (pool.length === 0) pool = PROMPTS;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* ---------------- state ---------------- */
+
+const state = {
+  view: "start",     // start | drill | history | session | settings | patterns
+  page: 0,
+  detailId: null,
+  pending: null,     // { prompt, rerolls } before the drill begins
+  active: null,      // in-flight session
+  lastSaved: null,   // summary line after finishing
+  confirmWipe: false,
+  patterns: { status: "idle", text: "", error: "" },
+};
+
+const app = document.getElementById("app");
+let ticker = null;
+let saveTimer = null;
+
+/* ---------------- session lifecycle ---------------- */
+
+function newPending() {
+  state.pending = { prompt: pickPrompt([]), rerolls: 0 };
+}
+
+function beginSession() {
+  const now = Date.now();
+  state.active = {
+    id: String(now) + "-" + Math.random().toString(36).slice(2, 8),
+    date: new Date(now).toISOString(),
+    prompt: state.pending.prompt,
+    phase: 0,
+    deadline: now + PHASES[0].secs * 1000,
+    moveIndex: 0,
+    texts: { draft: "", expand: "", tighten: "", final: "" },
+  };
+  state.pending = null;
+  state.lastSaved = null;
+  persistActive();
+  go("drill");
+}
+
+function persistActive() {
+  if (state.active) write(K_ACTIVE, state.active);
+}
+function persistActiveSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persistActive, 400);
+}
+
+// Copy this phase's text forward into the next phase's editable copy.
+function carryForward(a) {
+  const from = PHASES[a.phase].key;
+  const next = PHASES[a.phase + 1];
+  if (next && !a.texts[next.key]) a.texts[next.key] = a.texts[from];
+}
+
+function advance() {
+  const a = state.active;
+  if (!a) return;
+  carryForward(a);
+  a.phase += 1;
+  if (a.phase >= PHASES.length) { finishSession(); return; }
+  a.deadline = Date.now() + PHASES[a.phase].secs * 1000;
+  persistActive();
+  render();
+}
+
+function finishSession() {
+  const a = state.active;
+  if (!a) return;
+  // Fill any phase the session never reached.
+  for (let i = 0; i < PHASES.length - 1; i++) {
+    const cur = PHASES[i].key, nxt = PHASES[i + 1].key;
+    if (!a.texts[nxt]) a.texts[nxt] = a.texts[cur];
+  }
+  const counts = {
+    draft:   words(a.texts.draft),
+    expand:  words(a.texts.expand),
+    tighten: words(a.texts.tighten),
+    final:   words(a.texts.final),
+  };
+  const record = { id: a.id, date: a.date, prompt: a.prompt, texts: a.texts, counts: counts };
+  const sessions = loadSessions();
+  sessions.push(record);
+  write(K_SESSIONS, sessions);
+  drop(K_ACTIVE);
+  state.active = null;
+  state.lastSaved = counts;
+  newPending();
+  go("start");
+}
+
+// Restore an interrupted session, or bank it if it went stale.
+function restore() {
+  const a = read(K_ACTIVE, null);
+  if (!a || typeof a !== "object" || !a.texts) { drop(K_ACTIVE); return; }
+  state.active = a;
+  if (Date.now() - a.deadline > STALE_MS) {
+    finishSession();       // too old to resume — keep the writing, close the session
+    return;
+  }
+  // Roll through any phases whose clock ran out while the page was closed.
+  let guard = 0;
+  while (state.active && Date.now() >= state.active.deadline && guard++ < PHASES.length) {
+    carryForward(state.active);
+    state.active.phase += 1;
+    if (state.active.phase >= PHASES.length) { finishSession(); return; }
+    state.active.deadline = Date.now() + PHASES[state.active.phase].secs * 1000;
+  }
+  persistActive();
+  state.view = "drill";
+}
+
+/* ---------------- navigation ---------------- */
+
+function go(view) {
+  state.view = view;
+  state.confirmWipe = false;
+  render();
+}
+
+/* ---------------- rendering ---------------- */
+
+function render() {
+  clearInterval(ticker);
+  ticker = null;
+  const scrollTop = 0;
+  app.innerHTML = "";
+  switch (state.view) {
+    case "drill":    renderDrill(); break;
+    case "history":  renderHistory(); break;
+    case "session":  renderSessionDetail(); break;
+    case "settings": renderSettings(); break;
+    case "patterns": renderPatterns(); break;
+    default:         renderStart();
+  }
+  window.scrollTo(0, scrollTop);
+}
+
+function frame(topHTML, mainHTML, bottomHTML, wide) {
+  const w = "wrap" + (wide ? " wrap-wide" : "");
+  app.innerHTML =
+    '<header class="bar"><div class="' + w + '"><div class="bar-inner">' + topHTML + '</div></div></header>' +
+    '<main><div class="' + w + '">' + mainHTML + '</div></main>' +
+    '<footer class="bar bottom"><div class="' + w + '"><div class="bar-inner">' + bottomHTML + '</div></div></footer>';
+}
+
+/* ---------- start ---------- */
+
+function renderStart() {
+  if (!state.pending) newPending();
+  const sessions = loadSessions();
+  const rerollsLeft = REROLL_LIMIT - state.pending.rerolls;
+
+  let saved = "";
+  if (state.lastSaved) {
+    const c = state.lastSaved;
+    const r = c.draft > 0 ? (c.expand / c.draft).toFixed(2) : "—";
+    saved = '<p class="note">Saved. ' + c.draft + ' &rarr; ' + c.expand + ' &rarr; ' + c.final +
+            ' words. Expansion ' + r + '&times;.</p>';
+  }
+
+  frame(
+    '<span class="phase-name">Ten</span><span class="spacer"></span>' +
+    '<span class="note">' + sessions.length + (sessions.length === 1 ? ' session' : ' sessions') + '</span>',
+
+    '<div class="start">' +
+      '<div>' +
+        (saved ? saved + '<div style="height:1.25rem"></div>' : '') +
+        '<p class="prompt" id="promptText">' + esc(state.pending.prompt) + '</p>' +
+      '</div>' +
+      '<div class="start-actions">' +
+        '<button class="action primary" id="begin">Begin</button>' +
+        '<button class="link" id="reroll"' + (rerollsLeft <= 0 ? ' disabled' : '') + '>different prompt</button>' +
+        '<span class="note">' + (rerollsLeft > 0 ? rerollsLeft + ' left' : 'no swaps left') + '</span>' +
+      '</div>' +
+      '<p class="note">Ten minutes: draft 3:00, expand 4:00, tighten 2:00, read aloud 1:00.</p>' +
+    '</div>',
+
+    '<button class="link" id="toHistory">history</button>' +
+    '<button class="link" id="toSettings">settings</button>' +
+    '<span class="spacer"></span>'
+  );
+
+  const begin = document.getElementById("begin");
+  begin.addEventListener("click", beginSession);
+  begin.focus();
+  document.getElementById("reroll").addEventListener("click", function () {
+    if (state.pending.rerolls >= REROLL_LIMIT) return;
+    state.pending.rerolls += 1;
+    state.pending.prompt = pickPrompt([state.pending.prompt]);
+    render();
+    document.getElementById("begin").focus();
+  });
+  document.getElementById("toHistory").addEventListener("click", function () { state.page = 0; go("history"); });
+  document.getElementById("toSettings").addEventListener("click", function () { go("settings"); });
+}
+
+/* ---------- drill ---------- */
+
+function renderDrill() {
+  const a = state.active;
+  if (!a) { go("start"); return; }
+  const phase = PHASES[a.phase];
+
+  let metricHTML = "";
+  let bodyHTML = "";
+
+  if (phase.key === "draft") {
+    metricHTML = '<span class="metric dim" id="metric"></span>';
+    bodyHTML =
+      '<p class="prompt-small">' + esc(a.prompt) + '</p>' +
+      '<textarea class="writing" id="editor" spellcheck="false" autocomplete="off" autocorrect="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" ' +
+      'autocapitalize="off" placeholder="Start writing."></textarea>';
+  }
+
+  if (phase.key === "expand") {
+    const move = MOVES[a.moveIndex % MOVES.length];
+    metricHTML = '<span class="metric" id="metric"></span>';
+    bodyHTML =
+      '<div class="work">' +
+        '<div class="editor">' +
+          '<div class="source" id="source">' + esc(a.texts.draft || "(empty draft)") + '</div>' +
+          '<textarea class="writing" id="editor" spellcheck="false" autocomplete="off" autocorrect="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" ' +
+          'autocapitalize="off"></textarea>' +
+        '</div>' +
+        '<aside>' +
+          '<button class="move" id="move">' +
+            '<span class="move-label" id="moveLabel">' + esc(move.name) + '</span>' +
+            '<span class="move-text" id="moveText">' + esc(move.text) + '</span>' +
+            '<span class="move-next">next move &rsaquo;</span>' +
+          '</button>' +
+        '</aside>' +
+      '</div>';
+  }
+
+  if (phase.key === "tighten") {
+    metricHTML = '<span class="metric" id="metric"></span>';
+    bodyHTML =
+      '<p class="prompt-small">Delete words, don\'t rewrite ideas. Aim to lose about 15%.</p>' +
+      '<textarea class="writing" id="editor" spellcheck="false" autocomplete="off" autocorrect="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" ' +
+      'autocapitalize="off"></textarea>';
+  }
+
+  if (phase.key === "final") {
+    metricHTML = '';
+    bodyHTML =
+      '<p class="prompt-small">Read it out loud. Any sentence you stumble on is broken &mdash; fix it or split it.</p>' +
+      '<textarea class="read-large" id="editor" spellcheck="false" autocomplete="off" autocorrect="off" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" ' +
+      'autocapitalize="off"></textarea>';
+  }
+
+  frame(
+    '<span class="phase-name">' + phase.label + '</span>' +
+    '<span class="spacer"></span>' +
+    metricHTML +
+    '<span class="clock" id="clock"></span>',
+
+    bodyHTML,
+
+    '<span class="note" id="footnote"></span>' +
+    '<span class="spacer"></span>' +
+    '<button class="action" id="next">' + (a.phase === PHASES.length - 1 ? "Done" : "Next") + '</button>'
+  );
+
+  const editor = document.getElementById("editor");
+  editor.value = a.texts[phase.key] || "";
+  editor.addEventListener("input", function () {
+    a.texts[phase.key] = editor.value;
+    updateMetrics();
+    persistActiveSoon();
+  });
+  editor.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); advance(); }
+  });
+  editor.focus();
+  // Put the caret at the end so a carried-forward draft is ready to extend.
+  editor.setSelectionRange(editor.value.length, editor.value.length);
+
+  document.getElementById("next").addEventListener("click", advance);
+
+  const moveBtn = document.getElementById("move");
+  if (moveBtn) {
+    moveBtn.addEventListener("click", function () {
+      a.moveIndex = (a.moveIndex + 1) % MOVES.length;
+      const m = MOVES[a.moveIndex];
+      document.getElementById("moveLabel").textContent = m.name;
+      document.getElementById("moveText").textContent = m.text;
+      persistActive();
+    });
+  }
+
+  updateMetrics();
+  updateClock();
+  ticker = setInterval(function () {
+    if (!state.active) { clearInterval(ticker); return; }
+    if (Date.now() >= state.active.deadline) { advance(); return; }
+    updateClock();
+  }, 250);
+}
+
+function updateClock() {
+  const el = document.getElementById("clock");
+  if (el && state.active) el.textContent = clock(state.active.deadline - Date.now());
+}
+
+function updateMetrics() {
+  const a = state.active;
+  if (!a) return;
+  const phase = PHASES[a.phase];
+  const metric = document.getElementById("metric");
+  const foot = document.getElementById("footnote");
+  const draftCount = words(a.texts.draft);
+
+  if (phase.key === "draft") {
+    const n = words(a.texts.draft);
+    if (metric) metric.textContent = n + (n === 1 ? " word" : " words");
+    if (foot) foot.textContent = "";
+  }
+
+  if (phase.key === "expand") {
+    const n = words(a.texts.expand);
+    const target = Math.ceil(draftCount * TARGET_RATIO);
+    if (metric) metric.textContent = n + " / " + target + " words";
+    if (foot) {
+      foot.textContent = draftCount > 0
+        ? (n / draftCount).toFixed(2) + "× the draft"
+        : "";
+      foot.className = "note";
+    }
+  }
+
+  if (phase.key === "tighten") {
+    const n = words(a.texts.tighten);
+    const from = words(a.texts.expand);
+    if (metric) metric.textContent = n + " / " + from + " words";
+    if (foot) {
+      const floor = Math.ceil(draftCount * FLOOR_RATIO);
+      if (draftCount > 0 && n < floor) {
+        foot.textContent = "below " + FLOOR_RATIO + "× the draft — that is structure, not scaffolding";
+        foot.className = "note warn";
+      } else if (from > 0) {
+        const pct = Math.round((1 - n / from) * 100);
+        foot.textContent = pct > 0 ? "cut " + pct + "%" : "";
+        foot.className = "note";
+      }
+    }
+  }
+
+  if (phase.key === "final") {
+    if (metric) metric.textContent = "";
+    if (foot) { foot.textContent = ""; foot.className = "note"; }
+  }
+}
+
+/* ---------- history ---------- */
+
+function renderHistory() {
+  const sessions = loadSessions().slice().sort(function (a, b) {
+    return new Date(b.date) - new Date(a.date);
+  });
+  const pages = Math.max(1, Math.ceil(sessions.length / PAGE_SIZE));
+  if (state.page >= pages) state.page = pages - 1;
+  const slice = sessions.slice(state.page * PAGE_SIZE, state.page * PAGE_SIZE + PAGE_SIZE);
+
+  let body = "";
+
+  if (sessions.length === 0) {
+    body = '<section class="block"><p class="body">No sessions yet.</p></section>';
+  } else {
+    body += '<section class="block">' + chartHTML(sessions.slice().reverse()) + '</section>';
+    body += '<section class="block"><ul class="list">';
+    slice.forEach(function (s) {
+      const r = ratioOf(s);
+      body += '<li><button class="row" data-id="' + esc(s.id) + '">' +
+                '<span class="row-date">' + esc(shortDate(s.date)) + '</span>' +
+                '<span class="row-prompt">' + esc(s.prompt) + '</span>' +
+                '<span class="row-ratio">' + (r > 0 ? r.toFixed(2) + "×" : "—") + '</span>' +
+              '</button></li>';
+    });
+    body += '</ul>';
+    if (pages > 1) {
+      body += '<div class="pager">' +
+        '<button class="link" id="prevPage"' + (state.page === 0 ? " disabled" : "") + '>newer</button>' +
+        '<span class="note">' + (state.page + 1) + ' of ' + pages + '</span>' +
+        '<button class="link" id="nextPage"' + (state.page >= pages - 1 ? " disabled" : "") + '>older</button>' +
+        '</div>';
+    }
+    body += '</section>';
+  }
+
+  frame(
+    '<span class="phase-name">History</span><span class="spacer"></span>' +
+    '<span class="note">' + sessions.length + (sessions.length === 1 ? ' session' : ' sessions') + '</span>',
+    body,
+    '<button class="link" id="back">back</button><span class="spacer"></span>',
+    true
+  );
+
+  document.getElementById("back").addEventListener("click", function () { go("start"); });
+  const prev = document.getElementById("prevPage");
+  const next = document.getElementById("nextPage");
+  if (prev) prev.addEventListener("click", function () { if (state.page > 0) { state.page--; render(); } });
+  if (next) next.addEventListener("click", function () { if (state.page < pages - 1) { state.page++; render(); } });
+  Array.prototype.forEach.call(document.querySelectorAll(".row"), function (btn) {
+    btn.addEventListener("click", function () {
+      state.detailId = btn.getAttribute("data-id");
+      go("session");
+    });
+  });
+
+  wireChart(sessions.slice().reverse());
+}
+
+/* ---------- expansion-ratio chart ---------- */
+
+const CHART = { w: 720, h: 150, padL: 34, padR: 12, padT: 14, padB: 22 };
+
+function chartPoints(ordered) {
+  const pts = ordered.filter(function (s) { return ratioOf(s) > 0; });
+  if (pts.length < 2) return null;
+  const values = pts.map(ratioOf);
+  const maxV = Math.max(2.0, Math.ceil(Math.max.apply(null, values) * 10) / 10);
+  const minV = Math.min(1.0, Math.floor(Math.min.apply(null, values) * 10) / 10);
+  const innerW = CHART.w - CHART.padL - CHART.padR;
+  const innerH = CHART.h - CHART.padT - CHART.padB;
+  const x = function (i) { return CHART.padL + (pts.length === 1 ? innerW / 2 : (i / (pts.length - 1)) * innerW); };
+  const y = function (v) { return CHART.padT + innerH - ((v - minV) / (maxV - minV)) * innerH; };
+  return { pts: pts, values: values, minV: minV, maxV: maxV, x: x, y: y };
+}
+
+function chartHTML(ordered) {
+  const c = chartPoints(ordered);
+  if (!c) {
+    return '<h2 class="h">Expansion ratio</h2>' +
+           '<p class="body">Two sessions and this starts to mean something.</p>';
+  }
+  const path = c.values.map(function (v, i) {
+    return (i === 0 ? "M" : "L") + c.x(i).toFixed(1) + " " + c.y(v).toFixed(1);
+  }).join(" ");
+
+  let dots = "";
+  c.values.forEach(function (v, i) {
+    dots += '<circle class="dot" data-i="' + i + '" cx="' + c.x(i).toFixed(1) + '" cy="' + c.y(v).toFixed(1) + '" r="4"></circle>';
+  });
+
+  const yTicks = [c.minV, TARGET_RATIO, c.maxV];
+  let axis = "";
+  yTicks.forEach(function (v) {
+    const yy = c.y(v).toFixed(1);
+    const cls = (v === TARGET_RATIO) ? "target" : "grid";
+    axis += '<line class="' + cls + '" x1="' + CHART.padL + '" y1="' + yy + '" x2="' + (CHART.w - CHART.padR) + '" y2="' + yy + '"></line>' +
+            '<text class="axis-label" x="0" y="' + (parseFloat(yy) + 3.5) + '">' + v.toFixed(1) + '×</text>';
+  });
+
+  const first = shortDate(c.pts[0].date);
+  const last = shortDate(c.pts[c.pts.length - 1].date);
+
+  return '<h2 class="h">Expansion ratio &mdash; phase 2 &divide; phase 1</h2>' +
+    '<div class="chart-wrap" id="chartWrap">' +
+      '<div class="chart-scroll">' +
+        '<svg class="chart" id="chart" viewBox="0 0 ' + CHART.w + ' ' + CHART.h + '" role="img" ' +
+        'aria-label="Expansion ratio across ' + c.pts.length + ' sessions, from ' + first + ' to ' + last + '.">' +
+          axis +
+          '<line class="crosshair" id="crosshair" x1="0" y1="' + CHART.padT + '" x2="0" y2="' + (CHART.h - CHART.padB) + '" style="display:none"></line>' +
+          '<path class="series" d="' + path + '"></path>' +
+          dots +
+        '</svg>' +
+      '</div>' +
+      '<div class="tip" id="tip" style="display:none"></div>' +
+    '</div>' +
+    '<p class="note">' + esc(first) + ' &ndash; ' + esc(last) + '. Dotted line is 1.6&times;. Ratios are listed per session below.</p>';
+}
+
+function wireChart(ordered) {
+  const svg = document.getElementById("chart");
+  const wrap = document.getElementById("chartWrap");
+  const tip = document.getElementById("tip");
+  if (!svg || !wrap || !tip) return;
+  const c = chartPoints(ordered);
+  if (!c) return;
+  const dots = Array.prototype.slice.call(svg.querySelectorAll(".dot"));
+  const cross = document.getElementById("crosshair");
+
+  function hide() {
+    tip.style.display = "none";
+    cross.style.display = "none";
+    dots.forEach(function (d) { d.classList.remove("on"); });
+  }
+
+  function show(e) {
+    const box = svg.getBoundingClientRect();
+    const vx = ((e.clientX - box.left) / box.width) * CHART.w;
+    let best = 0, bestD = Infinity;
+    c.values.forEach(function (v, i) {
+      const d = Math.abs(c.x(i) - vx);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    const s = c.pts[best];
+    const r = ratioOf(s);
+    dots.forEach(function (d, i) { d.classList.toggle("on", i === best); });
+    cross.setAttribute("x1", c.x(best));
+    cross.setAttribute("x2", c.x(best));
+    cross.style.display = "";
+    tip.innerHTML = '<strong>' + r.toFixed(2) + '×</strong> ' +
+                    '<span class="tip-date">' + esc(shortDate(s.date)) + '</span>';
+    tip.style.display = "";
+    tip.style.left = (box.left - wrap.getBoundingClientRect().left + (c.x(best) / CHART.w) * box.width) + "px";
+    tip.style.top = ((c.y(c.values[best]) / CHART.h) * box.height) + "px";
+  }
+
+  svg.addEventListener("mousemove", show);
+  svg.addEventListener("mouseleave", hide);
+}
+
+/* ---------- session detail ---------- */
+
+function renderSessionDetail() {
+  const s = loadSessions().filter(function (x) { return x.id === state.detailId; })[0];
+  if (!s) { go("history"); return; }
+  const r = ratioOf(s);
+
+  const body =
+    '<section class="block">' +
+      '<p class="note">' + esc(longDate(s.date)) + '</p>' +
+      '<p class="prompt-small" style="margin-top:0.6rem">' + esc(s.prompt) + '</p>' +
+      '<p class="reading" style="white-space:pre-wrap;margin:1.5rem 0 0">' + esc(s.texts.final || "") + '</p>' +
+      '<details class="versions">' +
+        '<summary>' + s.counts.draft + ' &rarr; ' + s.counts.expand + ' &rarr; ' + s.counts.tighten +
+        ' &rarr; ' + s.counts.final + ' words, expansion ' + (r > 0 ? r.toFixed(2) + "×" : "—") +
+        ' &middot; earlier versions</summary>' +
+        version("Draft", s.texts.draft) +
+        version("Expanded", s.texts.expand) +
+        version("Tightened", s.texts.tighten) +
+      '</details>' +
+    '</section>';
+
+  frame(
+    '<span class="phase-name">Session</span><span class="spacer"></span>' +
+    '<span class="note">read only</span>',
+    body,
+    '<button class="link" id="back">back to history</button><span class="spacer"></span>'
+  );
+
+  document.getElementById("back").addEventListener("click", function () { go("history"); });
+}
+
+function version(label, text) {
+  return '<div class="v"><h3>' + label + '</h3><p class="text-block">' + esc(text || "") + '</p></div>';
+}
+
+/* ---------- settings ---------- */
+
+function renderSettings() {
+  const settings = loadSettings();
+  const sessions = loadSessions();
+
+  const body =
+    '<section class="block">' +
+      '<h2 class="h">Your data</h2>' +
+      '<p class="body">' + sessions.length + (sessions.length === 1 ? ' session' : ' sessions') +
+      ' stored in this browser. Nothing leaves this machine.</p>' +
+      '<div class="start-actions">' +
+        '<button class="action" id="export">Export JSON</button>' +
+        (state.confirmWipe
+          ? '<button class="action" id="wipeYes">Yes, delete everything</button>' +
+            '<button class="link" id="wipeNo">cancel</button>'
+          : '<button class="link" id="wipe">delete all data</button>') +
+      '</div>' +
+    '</section>' +
+
+    '<section class="block">' +
+      '<h2 class="h">Patterns (optional, off by default)</h2>' +
+      '<p class="body">Sends the text of your last 10 finished sessions to the Anthropic API and returns a list ' +
+      'of recurring structural patterns. No rewrites, no corrections, no scores. Your key is stored in this ' +
+      'browser only and is sent to api.anthropic.com and nowhere else.</p>' +
+      '<div class="stack">' +
+        '<label class="note" style="display:flex;gap:0.5rem;align-items:center;cursor:pointer">' +
+          '<input type="checkbox" id="patternsOn"' + (settings.patternsEnabled ? " checked" : "") + '> enable patterns view' +
+        '</label>' +
+        (settings.patternsEnabled
+          ? '<input class="field" id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-..." value="' +
+            esc(settings.apiKey || "") + '">' +
+            '<div class="start-actions">' +
+              '<button class="action" id="saveKey">Save key</button>' +
+              '<button class="link" id="toPatterns">open patterns</button>' +
+            '</div>'
+          : '') +
+      '</div>' +
+    '</section>';
+
+  frame(
+    '<span class="phase-name">Settings</span><span class="spacer"></span>',
+    body,
+    '<button class="link" id="back">back</button><span class="spacer"></span>'
+  );
+
+  document.getElementById("back").addEventListener("click", function () { go("start"); });
+  document.getElementById("export").addEventListener("click", exportJSON);
+
+  const wipe = document.getElementById("wipe");
+  if (wipe) wipe.addEventListener("click", function () { state.confirmWipe = true; render(); });
+  const wipeNo = document.getElementById("wipeNo");
+  if (wipeNo) wipeNo.addEventListener("click", function () { state.confirmWipe = false; render(); });
+  const wipeYes = document.getElementById("wipeYes");
+  if (wipeYes) wipeYes.addEventListener("click", function () {
+    drop(K_SESSIONS); drop(K_ACTIVE);
+    state.active = null; state.pending = null; state.lastSaved = null;
+    go("start");
+  });
+
+  const toggle = document.getElementById("patternsOn");
+  toggle.addEventListener("change", function () {
+    const s = loadSettings();
+    s.patternsEnabled = toggle.checked;
+    write(K_SETTINGS, s);
+    render();
+  });
+
+  const saveKey = document.getElementById("saveKey");
+  if (saveKey) saveKey.addEventListener("click", function () {
+    const s = loadSettings();
+    s.apiKey = document.getElementById("apiKey").value.trim();
+    write(K_SETTINGS, s);
+    saveKey.textContent = "Saved";
+    setTimeout(function () { saveKey.textContent = "Save key"; }, 1200);
+  });
+
+  const toPatterns = document.getElementById("toPatterns");
+  if (toPatterns) toPatterns.addEventListener("click", function () {
+    state.patterns = { status: "idle", text: "", error: "" };
+    go("patterns");
+  });
+}
+
+function exportJSON() {
+  const payload = { exported: new Date().toISOString(), sessions: loadSessions() };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ten-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+}
+
+/* ---------- patterns (optional) ---------- */
+
+const PATTERNS_SYSTEM =
+  "You are reading writing-drill entries by one person. Identify recurring STRUCTURAL patterns in how the " +
+  "sentences are built: clause types used and avoided, how causes and consequences attach to claims, where " +
+  "contrasts land, sentence-length distribution, how examples are introduced.\n\n" +
+  "Return 3 to 6 observations as a plain list, one short paragraph each. Each observation names a pattern and " +
+  "points to where it recurs.\n\n" +
+  "Absolute constraints: do not rewrite, correct, improve, or quote-and-fix any sentence. Do not comment on " +
+  "grammar, spelling, punctuation, or word choice. Do not give a score, grade, rating, or overall assessment. " +
+  "Do not give advice or exercises. Describe patterns only.";
+
+function renderPatterns() {
+  const settings = loadSettings();
+  const p = state.patterns;
+
+  let body = '<section class="block">' +
+    '<h2 class="h">Recurring structural patterns</h2>' +
+    '<p class="body">From the last 10 finished sessions. Patterns only &mdash; no rewrites, no corrections, ' +
+    'no scores.</p>';
+
+  if (p.status === "idle")    body += '<button class="action" id="run">Find patterns</button>';
+  if (p.status === "loading") body += '<p class="body">Reading&hellip;</p>';
+  if (p.status === "error")   body += '<p class="body warn">' + esc(p.error) + '</p>' +
+                                      '<button class="action" id="run">Try again</button>';
+  if (p.status === "done")    body += '<p class="text-block" style="color:var(--ink);max-width:36rem">' +
+                                      esc(p.text) + '</p><div style="height:1.5rem"></div>' +
+                                      '<button class="link" id="run">run again</button>';
+
+  body += '</section>';
+
+  frame(
+    '<span class="phase-name">Patterns</span><span class="spacer"></span>',
+    body,
+    '<button class="link" id="back">back to settings</button><span class="spacer"></span>'
+  );
+
+  document.getElementById("back").addEventListener("click", function () { go("settings"); });
+  const run = document.getElementById("run");
+  if (run) run.addEventListener("click", function () { runPatterns(settings.apiKey); });
+}
+
+async function runPatterns(apiKey) {
+  if (!apiKey) {
+    state.patterns = { status: "error", text: "", error: "No API key saved. Add one in settings." };
+    render();
+    return;
+  }
+  const recent = loadSessions().slice(-10);
+  if (recent.length === 0) {
+    state.patterns = { status: "error", text: "", error: "No finished sessions to read yet." };
+    render();
+    return;
+  }
+
+  state.patterns = { status: "loading", text: "", error: "" };
+  render();
+
+  const payload = recent.map(function (s, i) {
+    return "--- Entry " + (i + 1) + " (" + shortDate(s.date) + ") ---\nPrompt: " + s.prompt +
+           "\n\n" + (s.texts.final || "");
+  }).join("\n\n");
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify({
+        model: "claude-opus-5",
+        max_tokens: 4000,
+        output_config: { effort: "low" },
+        system: PATTERNS_SYSTEM,
+        messages: [{ role: "user", content: payload }],
+      }),
+    });
+
+    if (!res.ok) {
+      let detail = "HTTP " + res.status;
+      try {
+        const err = await res.json();
+        if (err && err.error && err.error.message) detail = err.error.message;
+      } catch (e) { /* keep the status line */ }
+      state.patterns = { status: "error", text: "", error: detail };
+      render();
+      return;
+    }
+
+    const data = await res.json();
+    // Check stop_reason before reading content — a refusal returns 200 with no text.
+    if (data.stop_reason === "refusal") {
+      state.patterns = { status: "error", text: "", error: "The model declined this request." };
+      render();
+      return;
+    }
+    const text = (data.content || [])
+      .filter(function (b) { return b.type === "text"; })
+      .map(function (b) { return b.text; })
+      .join("\n")
+      .trim();
+
+    state.patterns = text
+      ? { status: "done", text: text, error: "" }
+      : { status: "error", text: "", error: "Empty response." };
+    render();
+  } catch (e) {
+    state.patterns = {
+      status: "error",
+      text: "",
+      error: "Request failed: " + (e && e.message ? e.message : String(e)) +
+             ". If you opened this file directly, try serving it over http instead.",
+    };
+    render();
+  }
+}
+
+/* ---------------- boot ---------------- */
+
+document.addEventListener("keydown", function (e) {
+  if (state.view === "start" && e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+    const btn = document.getElementById("begin");
+    if (btn && document.activeElement !== btn) { e.preventDefault(); beginSession(); }
+  }
+});
+
+restore();
+render();
+</script>
+</body>
+</html>
