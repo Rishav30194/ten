@@ -1,10 +1,9 @@
-import { chartHTML, wireChart } from '../components/chart';
+import { chartHTML, SERIES, wireChart } from '../components/chart';
 import { PAGE_SIZE } from '../constants';
 import { frame, html, on, onEach, spacer } from '../lib/dom';
 import { plural, shortDate } from '../lib/format';
 import { loadSessions } from '../lib/storage';
-import { ratioOf } from '../lib/words';
-import type { Ctx } from '../types';
+import type { Ctx, Series } from '../types';
 
 /**
  * Everything written, newest first, twenty to a page.
@@ -12,6 +11,9 @@ import type { Ctx } from '../types';
  * The pagination is a feature. An endless scroll of past sessions is a way to spend
  * the ten minutes reading instead of writing, which is exactly the loop this app is
  * meant to replace.
+ *
+ * The chart and the figure at the end of every row show the same series, so the list
+ * and the plot always tell one story rather than two.
  */
 export function renderHistory(root: HTMLElement, ctx: Ctx): void {
   const { state } = ctx;
@@ -24,25 +26,37 @@ export function renderHistory(root: HTMLElement, ctx: Ctx): void {
   if (state.page >= pages) state.page = pages - 1;
   const slice = newestFirst.slice(state.page * PAGE_SIZE, state.page * PAGE_SIZE + PAGE_SIZE);
 
+  const spec = SERIES[state.series];
+
   const main =
     newestFirst.length === 0
       ? html`<section class="block"><p class="body">No sessions yet.</p></section>`
       : html`
-          <section class="block">${chartHTML(oldestFirst)}</section>
+          <section class="block">
+            ${chartHTML(oldestFirst, state.series)}
+            <div class="series-pick">
+              ${(['structures', 'ratio'] as Series[]).map((key) =>
+                key === state.series
+                  ? html`<span class="series-on">${SERIES[key].name}</span>`
+                  : html`<button class="link" data-series="${key}">${SERIES[key].name}</button>`,
+              )}
+            </div>
+          </section>
           <section class="block">
             <ul class="list">
-              ${slice.map((s) => {
-                const r = ratioOf(s);
-                return html`
+              ${slice.map(
+                (s) => html`
                   <li>
                     <button class="row" data-id="${s.id}">
                       <span class="row-date">${shortDate(s.date)}</span>
                       <span class="row-prompt">${s.prompt}</span>
-                      <span class="row-ratio">${r > 0 ? `${r.toFixed(2)}×` : '—'}</span>
+                      <span class="row-ratio"
+                        >${spec.include(s) ? spec.format(spec.value(s)) : '—'}</span
+                      >
                     </button>
                   </li>
-                `;
-              })}
+                `,
+              )}
             </ul>
             ${pages > 1
               ? html`
@@ -85,6 +99,13 @@ export function renderHistory(root: HTMLElement, ctx: Ctx): void {
     state.detailId = el.getAttribute('data-id');
     ctx.go('session');
   });
+  onEach('[data-series]', 'click', (el) => {
+    const key = el.getAttribute('data-series');
+    if (key === 'structures' || key === 'ratio') {
+      state.series = key;
+      ctx.render();
+    }
+  });
 
-  wireChart(oldestFirst);
+  wireChart(oldestFirst, state.series);
 }

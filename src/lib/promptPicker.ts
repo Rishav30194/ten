@@ -5,7 +5,7 @@ import type { Session } from '../types';
 /**
  * Draw a prompt at random, avoiding anything written about in the last 14 days.
  *
- * The fallbacks matter more than they look. With 42 prompts and a 14-day window the
+ * The fallbacks matter more than they look. With sixty-odd prompts and a 14-day window the
  * pool cannot normally empty, but a burst of sessions in one day, or an imported
  * history, can drain it. Rather than repeat-block forever, the filter relaxes in two
  * steps: first drop the cooldown and honour only the explicit avoid list, then give

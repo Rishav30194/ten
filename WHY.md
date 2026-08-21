@@ -24,19 +24,29 @@ are there to stop you doing the phases in the wrong order.**
 
 ---
 
-## Draft — 3:00
+## Draft — 2:30
 
 Get a first version down. It will be a list of assertions, and that is correct.
 
-Three minutes is short on purpose: long enough to say the thing, too short to start editing it into
-existence. Nothing here is graded, and the word count sits in the corner in the faintest ink on the
-screen because it does not matter yet.
+Two and a half minutes is short on purpose: long enough to say the thing, too short to start editing
+it into existence. Three minutes was long enough to start editing, which is the one thing the phase
+split exists to prevent, so the extra thirty seconds went to Expand. Nothing here is graded, and the
+word count sits in the corner in the faintest ink on the screen because it does not matter yet.
 
 The prompts are all about a real workday because you cannot explain a decision you actually made
 without reaching for causes and trade-offs. An invented topic lets you write around the gap. A real
 one puts the material right in front of you.
 
-## Expand — 4:00
+They do not all ask you to *explain*. Some ask you to propose, to disagree, to report a decision, to
+ask for something, or to say no — because a drill made only of explanations trains one genre, and
+the modes it leaves out are the ones that go worst untrained. Nobody is bad at describing a system
+and good at refusing a request.
+
+A few point at something you actually owe someone today: the message, the update, the pull request
+description. Those days end with text you send. Ten minutes in a sandbox tends to stay in the
+sandbox, and those prompts are the way out of it.
+
+## Expand — 4:30
 
 **This is the phase. Everything else is setup and cleanup.**
 
@@ -63,6 +73,20 @@ one. If your writing can grow sixty percent purely by attaching causes, conseque
 specifics, then those things were missing — and you did not notice they were missing, which is the
 actual problem the drill is treating.
 
+### Structures, not words
+
+Word count is not the number to watch. It measures volume, and volume is gameable: padding reaches
+1.6× as easily as five because-clauses do. So the bar also counts **structures** — the connective
+markers that attach a cause, a consequence, a specific, a contrast, a relative clause, or a next
+step. Those are the six moves in the table above, counted. `+6 structures` is the honest read on the
+phase, and nothing you can pad your way to.
+
+It counts words, not clauses. There is no parser, no grammar engine, and no request leaving the
+page. A because-clause written without the word *because* scores nothing, and an occasional *that*
+scores something it has not earned. Neither matters: the number is only ever read as the difference
+between two versions of your own writing ten minutes apart, and the noise is identical on both
+sides of that subtraction.
+
 ## Tighten — 2:00
 
 Now cut. The rule is narrow: **delete words, do not rewrite ideas.** You are not allowed to rephrase
@@ -72,13 +96,20 @@ This is what makes the expand phase honest. Padding cuts away to nothing; struct
 `because` clause cannot be deleted without losing the reason. An adverb can. Two minutes of pure
 deletion sorts one from the other faster than any amount of thinking about it would.
 
-If you fall below **1.3× the draft**, the bar says so. That is not a failure state, and nothing
-turns red. It means most of what you added in phase 2 was scaffolding rather than structure — useful
-to know, and only knowable because you tried to cut it.
+The bar shows how many structures survived: `cut 18% · all 7 structures held`. That is the phase
+working.
+
+If you fall below **1.3× the draft** *and* structures went missing on the way down, the bar says so.
+Both halves have to be true. Cutting hard while every because-clause survives is a good session, not
+a warning, and a word-count floor on its own calls it a failure. Either way it is not a failure
+state and nothing turns red: it means most of what you added in phase 2 was scaffolding rather than
+structure — useful to know, and only knowable because you tried to cut it.
 
 ## Read aloud — 1:00
 
-The final text, large, with nothing else on screen. Say it out loud.
+The final text, large, with nothing else on screen. Say it out loud. Nowhere you can speak? Mouth
+the words — your tongue finds the same breaks silently, and a phase skipped for want of a quiet room
+is a tenth of the drill quietly disappearing.
 
 Your eye reads what you meant. Your mouth reads what you wrote. A sentence you stumble over has a
 structural problem — usually a clause attached to the wrong noun, or three subordinate clauses
@@ -93,18 +124,33 @@ Correction is a different job, and it comes last.
 
 ## The chart
 
-One number is tracked over time: **phase 2 ÷ phase 1**. It should climb for a few weeks and then
-flatten out somewhere around 1.7–1.8.
+**Structures added** — connective markers in phase 2 minus phase 1 — is what history plots by
+default. It measures your ability to *see what is missing*. Early on it is low, not because you
+cannot write more, but because you cannot yet spot where a cause or a contrast belongs. As that gets
+easier the line rises, and padding never moves it.
 
-It measures your ability to *see what is missing*. Early on you will struggle to reach 1.6× — not
-because you cannot write more, but because you cannot yet spot where a cause or a contrast belongs.
-As that gets easier, the ratio rises.
+**Expansion ratio** — phase 2 ÷ phase 1 — is one click away. It is volume, and it should climb for a
+few weeks and then flatten out somewhere around 1.7–1.8.
 
 **The plateau is the success state, not a stall.** Past roughly 1.8× you are no longer adding
 structure, you are adding filler, and the tighten phase takes it straight back off. Two forces also
 end up pulling against each other: you get better at expanding, which pushes the ratio up, and your
 drafts start arriving with their reasons already attached, which pushes it down. A flat line means
 both of those are happening.
+
+A flat line also means the drill has stopped teaching and started maintaining, which is a fine thing
+for it to do. When it happens, change what goes in — harder prompts, the modes you avoid, the
+message you actually owe someone — rather than running the same loop at a plateau.
+
+## The two sentences
+
+After a session, the start screen puts the longest sentence you wrote today beside the longest
+sentence from a session at least a week old. No score, no better and worse, no comment on either.
+
+A number cannot show you that your sentences changed shape, and the shape is the thing the drill is
+moving. The longest sentence is chosen because it is where structure collects and where it goes
+wrong: a sentence carrying four clauses is either the best thing in the session or the one you
+stumbled over reading aloud.
 
 ---
 

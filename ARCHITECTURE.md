@@ -56,7 +56,9 @@ argument. This is the layer you can reason about by reading.
 |---|---|
 | `session.ts` | **The rules of the drill.** `createSession`, `carryForward`, `advance`, `toSession`, `restore`. Every one takes state plus `now` and returns new state. |
 | `storage.ts` | The only `localStorage` access. Swallows write failures, and validates everything read back. |
-| `words.ts` | Word counting and the expansion ratio. |
+| `words.ts` | Word counting, the expansion ratio, and structures added. |
+| `structures.ts` | Counting connective markers — the six moves, as a regex. |
+| `echo.ts` | Sentence splitting, and drawing the old sentence shown beside today's. |
 | `format.ts` | Clock and date formatting. |
 | `promptPicker.ts` | Random draw with 14-day repeat avoidance and two relaxing fallbacks. |
 | `dom.ts` | The `html` tagged template, `frame`, `byId`, `on`. |
@@ -68,6 +70,15 @@ Two things in here are worth knowing about.
 session abandoned overnight, a session that never reached phase 4 — all handled by `restore` and
 `toSession`, both pure, both readable in one sitting. In the single-file version this logic was
 interleaved with DOM updates and could only be exercised by running the app at the wrong moment.
+
+**`structures.ts` is a marker count, not a parser.** One alternation of connective words, sorted
+longest-first so `so that` is tried before `so`. It overcounts `that` and misses a because-clause
+written without `because`; that is acceptable because the number is only ever read as a difference
+between two versions of the same text, where the noise cancels. Making it "smarter" would mean a
+grammar engine or a model call, and the app makes no network requests after load.
+
+**Structures are derived, never stored.** `structuresAdded()` reads `session.texts`, so the number
+works on history written before the feature existed and the export format did not change.
 
 **`storage.ts` validates at runtime.** `localStorage` is untyped text that survived across app
 versions and possible hand-editing; a TypeScript type proves nothing about it. Each `parse*`
@@ -99,8 +110,10 @@ view. Every state change goes through it.
 
 ## The one deliberate exception
 
-`render()` rebuilds everything — **except** the drill's clock and word counts, which patch single
-text nodes directly (`updateClock` / `updateMetrics` in `views/drill.ts`).
+`render()` rebuilds everything — **except** the drill's clock and counts, which patch single text
+nodes directly (`updateClock` / `updateMetrics` in `views/drill.ts`). `updateMetrics` runs the
+structure regex on every keystroke; it is a single pass over a few hundred words and costs nothing
+measurable next to the keystroke itself.
 
 Rebuilding would replace the `<textarea>` and take the caret with it, mid-keystroke. So the ticker
 never calls `render()`. If you add anything to the drill that needs to update while typing, patch it
