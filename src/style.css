@@ -240,6 +240,19 @@ input.field {
 .start { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; padding: 3rem 0; gap: 2rem; }
 .start-actions { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
 
+/* ---------- the sentence pair, after finishing ---------- */
+.echo { margin: 1.5rem 0 0; display: flex; flex-direction: column; gap: 1.1rem; max-width: 34rem; }
+.echo-one { display: flex; flex-direction: column; gap: 0.35rem; }
+.echo-line {
+  font-family: var(--serif);
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  margin: 0;
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--rule);
+}
+
 /* ---------- lists ---------- */
 .list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-soft); }
 .list li { border-bottom: 1px solid var(--rule-soft); }
@@ -337,6 +350,22 @@ svg.chart .crosshair { stroke: var(--rule); stroke-width: 1; }
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
 .tip .tip-date { color: var(--ink-faint); }
+
+/* Which series the chart is showing. A switch, not a setting — it changes nothing
+   about the drill and is not remembered. */
+.series-pick { display: flex; gap: 1.25rem; align-items: baseline; margin-top: 0.75rem; }
+.series-on {
+  font-size: 0.75rem;
+  letter-spacing: 0.045em;
+  color: var(--ink);
+  border-bottom: 1px solid var(--ink-faint);
+}
+
+/* ---------- structure breakdown (session detail) ---------- */
+.kinds { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 1.5rem 0 0; }
+.kind { display: inline-flex; align-items: baseline; gap: 0.35rem; font-variant-numeric: tabular-nums; }
+.kind strong { color: var(--ink); font-weight: 500; }
+.kind-from { color: var(--ink-faint); }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

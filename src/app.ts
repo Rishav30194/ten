@@ -1,5 +1,6 @@
 import { SAVE_DEBOUNCE_MS } from './constants';
 import { byId } from './lib/dom';
+import { pickEcho } from './lib/echo';
 import { pickPrompt } from './lib/promptPicker';
 import { advance as advancePhase, createSession, restore } from './lib/session';
 import {
@@ -33,9 +34,11 @@ const state: AppState = {
   view: 'start',
   page: 0,
   detailId: null,
+  series: 'structures',
   pending: null,
   active: null,
   lastSaved: null,
+  echo: null,
   confirmWipe: false,
   notice: '',
 };
@@ -112,6 +115,7 @@ function begin(): void {
   state.active = createSession(pending.prompt, Date.now());
   state.pending = null;
   state.lastSaved = null;
+  state.echo = null;
   save();
   go('drill');
 }
@@ -137,8 +141,13 @@ function bank(session: Session): void {
   appendSession(session);
   clearActive();
   state.active = null;
-  state.lastSaved = session.counts;
-  state.pending = { prompt: pickPrompt(loadSessions()), rerolls: 0 };
+  state.lastSaved = session;
+
+  const all = loadSessions();
+  // Drawn once, here, rather than in the view: the pair of sentences on the start
+  // screen has to hold still while it is being read.
+  state.echo = pickEcho(all, session.id, Date.now());
+  state.pending = { prompt: pickPrompt(all), rerolls: 0 };
   go('start');
 }
 

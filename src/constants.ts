@@ -21,6 +21,9 @@ export const STALE_MS = 10 * 60 * 1000;
 /** Do not repeat a prompt used within this window. */
 export const PROMPT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
+/** The sentence shown beside today's comes from a session at least this old, when one exists. */
+export const ECHO_MIN_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 /** Debounce on writing the in-flight session to localStorage. */
 export const SAVE_DEBOUNCE_MS = 400;
 

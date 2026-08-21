@@ -1,8 +1,11 @@
 import { REROLL_LIMIT } from '../constants';
-import { plural } from '../lib/format';
+import { PHASES } from '../data/phases';
+import { longestSentence } from '../lib/echo';
+import { clock, plural, shortDate } from '../lib/format';
 import { byId, frame, html, on, raw, spacer } from '../lib/dom';
 import { pickPrompt } from '../lib/promptPicker';
 import { loadSessions } from '../lib/storage';
+import { structuresAdded } from '../lib/words';
 import type { Ctx } from '../types';
 
 export function renderStart(root: HTMLElement, ctx: Ctx): void {
@@ -15,18 +18,46 @@ export function renderStart(root: HTMLElement, ctx: Ctx): void {
   const rerollsLeft = REROLL_LIMIT - pending.rerolls;
 
   // Shown once, right after finishing. Counts only — no streak, no comparison to
-  // yesterday, no encouragement. The number is there to be read, not to be beaten.
+  // yesterday, no encouragement. The numbers are there to be read, not to be beaten.
+  //
+  // Under them sits the one comparison the app does make: the longest sentence you
+  // wrote today, beside the longest sentence from a session weeks ago. A chart cannot
+  // show you that your sentences changed shape. Neither line is labelled better.
   let saved = raw('');
   if (state.lastSaved) {
-    const c = state.lastSaved;
+    const s = state.lastSaved;
+    const c = s.counts;
     const ratio = c.draft > 0 ? (c.expand / c.draft).toFixed(2) : '—';
+    const added = structuresAdded(s);
+    const today = longestSentence(s.texts.final);
+    const echo = state.echo;
+
     saved = html`
       <p class="note">
         Saved. ${c.draft} &rarr; ${c.expand} &rarr; ${c.final} words. Expansion ${ratio}&times;.
+        Structures ${added >= 0 ? `+${added}` : added}.
       </p>
+      ${echo && today
+        ? html`
+            <div class="echo">
+              <div class="echo-one">
+                <span class="note">today</span>
+                <p class="echo-line">${today}</p>
+              </div>
+              <div class="echo-one">
+                <span class="note">${shortDate(echo.date)}</span>
+                <p class="echo-line">${echo.sentence}</p>
+              </div>
+              <p class="note">Your longest sentence, then and now. Nothing to score.</p>
+            </div>
+          `
+        : ''}
       <div style="height:1.25rem"></div>
     `;
   }
+
+  // Read from PHASES rather than written out, so the line cannot drift from the drill.
+  const timings = PHASES.map((p) => `${p.label.toLowerCase()} ${clock(p.secs * 1000)}`).join(', ');
 
   frame(root, {
     top: html`<span class="phase-name">Ten</span>${spacer}
@@ -45,7 +76,7 @@ export function renderStart(root: HTMLElement, ctx: Ctx): void {
           </button>
           <span class="note">${rerollsLeft > 0 ? `${rerollsLeft} left` : 'no swaps left'}</span>
         </div>
-        <p class="note">Ten minutes: draft 3:00, expand 4:00, tighten 2:00, read aloud 1:00.</p>
+        <p class="note">Ten minutes: ${timings}.</p>
       </div>
     `,
 

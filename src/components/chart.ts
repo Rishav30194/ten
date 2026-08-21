@@ -1,18 +1,85 @@
 import { TARGET_RATIO } from '../constants';
 import { byId, html, raw, type SafeHTML } from '../lib/dom';
 import { shortDate } from '../lib/format';
-import { ratioOf } from '../lib/words';
-import type { Session } from '../types';
+import { ratioOf, structuresAdded } from '../lib/words';
+import type { Series, Session } from '../types';
 
 /**
- * The only chart in the app: expansion ratio, phase 2 divided by phase 1, over time.
+ * The one chart in the app, showing one of two numbers over time.
  *
- * It is the progress signal, and it is deliberately the only one. It should climb for
- * a while and then flatten around 1.7-1.8. A plateau is the goal, not a stall — see
- * WHY.md. There is no streak line, no target-hit count, and no colour coding.
+ * **Structures added** — connective markers in phase 2 minus phase 1. This is the
+ * default and the honest signal: it counts the causes, consequences, and contrasts you
+ * attached, and no amount of padding raises it.
+ *
+ * **Expansion ratio** — phase 2 divided by phase 1. Volume. It should climb for a while
+ * and then flatten around 1.7-1.8; a plateau is the goal, not a stall. It stays
+ * available because the plateau itself is worth watching, but it is one click away
+ * rather than the first thing you see.
+ *
+ * Two series, one at a time, on one set of axes. No streak line, no target-hit count,
+ * no colour coding.
  */
 
 const CHART = { w: 720, h: 150, padL: 34, padR: 12, padT: 14, padB: 22 };
+
+interface Scale {
+  minV: number;
+  maxV: number;
+}
+
+interface SeriesSpec {
+  /** The label on the switch under the chart. */
+  name: string;
+  heading: SafeHTML;
+  /** A session with nothing to say on this series is left out entirely. */
+  include: (s: Session) => boolean;
+  value: (s: Session) => number;
+  scale: (values: number[]) => Scale;
+  /** The figure in the tooltip and at the end of each history row. */
+  format: (v: number) => string;
+  /** The shorter form used on the y-axis. */
+  axis: (v: number) => string;
+  /** Dotted reference line, when the series has one to draw. */
+  target?: number;
+  caption: SafeHTML;
+}
+
+export const SERIES: Record<Series, SeriesSpec> = {
+  structures: {
+    name: 'structures added',
+    heading: html`Structures added &mdash; phase 2 &minus; phase 1`,
+    include: (s) => s.counts.draft > 0,
+    value: structuresAdded,
+    // Always show 0 to 6, so a flat week looks flat instead of being magnified into a
+    // mountain range by an auto-fitted axis.
+    scale: (values) => ({
+      minV: Math.min(0, Math.floor(Math.min(...values))),
+      maxV: Math.max(6, Math.ceil(Math.max(...values))),
+    }),
+    format: (v) => `${v >= 0 ? '+' : ''}${v}`,
+    axis: (v) => `${v >= 0 ? '+' : ''}${v}`,
+    caption: html`Causes, consequences, specifics, contrasts, relative clauses, and sequence
+    markers you added in phase 2.`,
+  },
+
+  ratio: {
+    name: 'expansion ratio',
+    heading: html`Expansion ratio &mdash; phase 2 &divide; phase 1`,
+    include: (s) => ratioOf(s) > 0,
+    value: ratioOf,
+    // The scale always includes 1.0 and 2.0 so the 1.6 target line stays in frame and
+    // the shape of the curve is comparable from week to week.
+    scale: (values) => ({
+      minV: Math.min(1.0, Math.floor(Math.min(...values) * 10) / 10),
+      maxV: Math.max(2.0, Math.ceil(Math.max(...values) * 10) / 10),
+    }),
+    format: (v) => `${v.toFixed(2)}×`,
+    axis: (v) => `${v.toFixed(1)}×`,
+    target: TARGET_RATIO,
+    caption: html`Dotted line is ${TARGET_RATIO}&times;. Words, not structure &mdash; padding
+    raises this one.`,
+  },
+};
 
 interface Plot {
   pts: Session[];
@@ -24,15 +91,15 @@ interface Plot {
 }
 
 /** Sessions must arrive oldest-first. Returns null when there is nothing to say yet. */
-function plot(ordered: Session[]): Plot | null {
-  const pts = ordered.filter((s) => ratioOf(s) > 0);
+function plot(ordered: Session[], series: Series): Plot | null {
+  const spec = SERIES[series];
+  const pts = ordered.filter(spec.include);
   if (pts.length < 2) return null;
 
-  const values = pts.map(ratioOf);
-  // The scale always includes 1.0 and 2.0 so the 1.6 target line stays in frame and
-  // the shape of the curve is comparable from week to week.
-  const maxV = Math.max(2.0, Math.ceil(Math.max(...values) * 10) / 10);
-  const minV = Math.min(1.0, Math.floor(Math.min(...values) * 10) / 10);
+  const values = pts.map(spec.value);
+  const { minV, maxV } = spec.scale(values);
+  // The anchors in every scale keep these apart, but a flat axis would divide by zero.
+  const span = maxV - minV || 1;
   const innerW = CHART.w - CHART.padL - CHART.padR;
   const innerH = CHART.h - CHART.padT - CHART.padB;
 
@@ -42,15 +109,16 @@ function plot(ordered: Session[]): Plot | null {
     minV,
     maxV,
     x: (i) => CHART.padL + (i / (pts.length - 1)) * innerW,
-    y: (v) => CHART.padT + innerH - ((v - minV) / (maxV - minV)) * innerH,
+    y: (v) => CHART.padT + innerH - ((v - minV) / span) * innerH,
   };
 }
 
-export function chartHTML(ordered: Session[]): SafeHTML {
-  const c = plot(ordered);
+export function chartHTML(ordered: Session[], series: Series): SafeHTML {
+  const spec = SERIES[series];
+  const c = plot(ordered, series);
   if (!c) {
     return html`
-      <h2 class="h">Expansion ratio</h2>
+      <h2 class="h">${spec.heading}</h2>
       <p class="body">Two sessions and this starts to mean something.</p>
     `;
   }
@@ -66,13 +134,14 @@ export function chartHTML(ordered: Session[]): SafeHTML {
     )
     .join('');
 
-  const axis = [c.minV, TARGET_RATIO, c.maxV]
+  const lines = spec.target === undefined ? [c.minV, c.maxV] : [c.minV, spec.target, c.maxV];
+  const axis = lines
     .map((v) => {
       const yy = c.y(v).toFixed(1);
-      const cls = v === TARGET_RATIO ? 'target' : 'grid';
+      const cls = v === spec.target ? 'target' : 'grid';
       return (
         `<line class="${cls}" x1="${CHART.padL}" y1="${yy}" x2="${CHART.w - CHART.padR}" y2="${yy}"></line>` +
-        `<text class="axis-label" x="0" y="${(parseFloat(yy) + 3.5).toFixed(1)}">${v.toFixed(1)}×</text>`
+        `<text class="axis-label" x="0" y="${(parseFloat(yy) + 3.5).toFixed(1)}">${spec.axis(v)}</text>`
       );
     })
     .join('');
@@ -81,7 +150,7 @@ export function chartHTML(ordered: Session[]): SafeHTML {
   const last = shortDate(c.pts[c.pts.length - 1]!.date);
 
   return html`
-    <h2 class="h">Expansion ratio &mdash; phase 2 &divide; phase 1</h2>
+    <h2 class="h">${spec.heading}</h2>
     <div class="chart-wrap" id="chartWrap">
       <div class="chart-scroll">
         <svg
@@ -89,7 +158,7 @@ export function chartHTML(ordered: Session[]): SafeHTML {
           id="chart"
           viewBox="0 0 ${CHART.w} ${CHART.h}"
           role="img"
-          aria-label="Expansion ratio across ${c.pts.length} sessions, from ${first} to ${last}."
+          aria-label="${spec.heading} across ${c.pts.length} sessions, from ${first} to ${last}."
         >
           ${raw(axis)}
           <line class="crosshair" id="crosshair" x1="0" y1="${CHART.padT}" x2="0" y2="${CHART.h - CHART.padB}" style="display:none"></line>
@@ -99,9 +168,7 @@ export function chartHTML(ordered: Session[]): SafeHTML {
       </div>
       <div class="tip" id="tip" style="display:none"></div>
     </div>
-    <p class="note">
-      ${first} &ndash; ${last}. Dotted line is 1.6&times;. Ratios are listed per session below.
-    </p>
+    <p class="note">${first} &ndash; ${last}. ${spec.caption}</p>
   `;
 }
 
@@ -109,14 +176,14 @@ export function chartHTML(ordered: Session[]): SafeHTML {
  * Attach the hover readout. Uses pointer events rather than mouse events so a finger
  * on a phone gets the same tooltip a cursor does.
  */
-export function wireChart(ordered: Session[]): void {
+export function wireChart(ordered: Session[], series: Series): void {
   const svg = byId<HTMLElement>('chart');
   const wrap = byId('chartWrap');
   const tip = byId('tip');
   const cross = byId('crosshair');
   if (!svg || !wrap || !tip || !cross) return;
 
-  const c = plot(ordered);
+  const c = plot(ordered, series);
   if (!c) return;
 
   const dots = Array.from(svg.querySelectorAll<SVGCircleElement>('.dot'));
@@ -147,7 +214,7 @@ export function wireChart(ordered: Session[]): void {
     cross!.setAttribute('x2', String(c!.x(best)));
     cross!.style.display = '';
 
-    tip!.innerHTML = html`<strong>${ratioOf(s).toFixed(2)}×</strong>
+    tip!.innerHTML = html`<strong>${SERIES[series].format(SERIES[series].value(s))}</strong>
       <span class="tip-date">${shortDate(s.date)}</span>`.value;
     tip!.style.display = '';
     tip!.style.left = `${box.left - wrap!.getBoundingClientRect().left + (c!.x(best) / CHART.w) * box.width}px`;

@@ -18,9 +18,9 @@ no pause, and no way to fail a phase.
 
 | Phase | Time | What happens |
 |---|---|---|
-| Draft | 3:00 | A prompt is shown. Write freely. Word count is visible but not emphasised. |
-| Expand | 4:00 | The draft is shown read-only above an editable copy. Expansion moves cycle one at a time. **Target: ≥ 1.6× the draft word count.** |
-| Tighten | 2:00 | Delete words, don't rewrite ideas. Aim to lose ~15%. Warns below 1.3× the draft. |
+| Draft | 2:30 | A prompt is shown. Write freely. Word count is visible but not emphasised. |
+| Expand | 4:30 | The draft is shown read-only above an editable copy. Expansion moves cycle one at a time. **Target: ≥ 1.6× the draft word count, and the structures you added.** |
+| Tighten | 2:00 | Delete words, don't rewrite ideas. Aim to lose ~15%. Warns below 1.3× the draft *and* structures were lost. |
 | Read aloud | 1:00 | Final text, large, nothing else on screen. Any sentence you stumble on is broken. |
 
 The expansion moves are prompts, not a checklist — there's no completion state and no requirement to
@@ -35,19 +35,53 @@ use all six. Three good additions beat six forced ones.
 | Which one | relative clause |
 | And then | sequence |
 
+## Structures
+
+Word count measures volume, and volume is gameable: padding reaches 1.6× as easily as five
+because-clauses do. So the bar also counts **structures** — the connective markers that carry a
+cause, a consequence, a specific, a contrast, a relative clause, or a next step. The six kinds are
+the six moves, counted.
+
+- Expand shows `1.42× the draft · +5 structures`.
+- Tighten shows how many survived the cut: `cut 18% · all 7 structures held`.
+- The floor warning needs both halves — below 1.3× the draft **and** structures lost. Cutting hard
+  while every because-clause survives is a good session, not a warning.
+
+It counts words, not clauses. No parser, no grammar engine, no network call — a because-clause
+written without the word *because* scores nothing, and an occasional *that* scores something it
+hasn't earned. That's fine: the number is only ever read as the difference between two versions of
+the same writing ten minutes apart. See `src/lib/structures.ts` for the marker list.
+
 `Cmd`/`Ctrl` + `Enter` ends a phase early. `Enter` on the start screen begins.
 
 ## Prompts
 
-42 prompts about a real workday, drawn at random, avoiding repeats within 14 days. A "different
+Prompts about a real workday, drawn at random, avoiding repeats within 14 days. A "different
 prompt" link is limited to two uses per session so prompt-shopping doesn't eat the clock.
+
+Three groups:
+
+- **Explain** — exposition.
+- **Propose, disagree, report, ask, decline** — the other jobs writing at work has to do. A drill
+  made only of explanations trains one genre, and the modes it leaves out are the ones that go worst
+  untrained.
+- **Write the real thing** — the message, update, or pull request description you actually owe
+  someone today. These are the transfer step: those days end with text you send.
 
 ## History
 
 - Reverse-chronological list, paginated at 20. No infinite scroll.
-- Select a session to read it (read-only); earlier versions are behind a disclosure.
-- One chart: expansion ratio (phase 2 ÷ phase 1) over time. It should trend up and then plateau
-  around 1.7–1.8. This is the progress signal, and [WHY.md](WHY.md) explains what it means.
+- Select a session to read it (read-only); earlier versions and a per-kind structure breakdown are
+  behind a disclosure.
+- One chart showing one of two numbers, switched under the plot. The list's trailing figure follows
+  the same choice.
+  - **Structures added** (default) — connective markers in phase 2 minus phase 1. Padding never
+    raises it, which is why it leads.
+  - **Expansion ratio** — phase 2 ÷ phase 1. Volume. Trends up, then plateaus around 1.7–1.8.
+- After a session, the start screen puts your longest sentence from today beside the longest
+  sentence from a session at least a week old. No score attached to either.
+
+[WHY.md](WHY.md) explains what all of it means.
 
 ## Data
 

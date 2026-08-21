@@ -4,6 +4,7 @@ import { moveAt } from '../data/moves';
 import { LAST_PHASE, phaseAt } from '../data/phases';
 import { byId, frame, html, on, raw, spacer, type SafeHTML } from '../lib/dom';
 import { clock } from '../lib/format';
+import { structures } from '../lib/structures';
 import { words } from '../lib/words';
 import type { ActiveSession, Ctx } from '../types';
 
@@ -128,6 +129,7 @@ function body(a: ActiveSession): SafeHTML {
       return html`
         <p class="prompt-small">
           Read it out loud. Any sentence you stumble on is broken &mdash; fix it or split it.
+          Nowhere to speak? Mouth the words. Your tongue finds the same breaks silently.
         </p>
         <textarea class="read-large" id="editor" ${EDITOR_ATTRS}></textarea>
       `;
@@ -140,8 +142,12 @@ function updateClock(a: ActiveSession): void {
 }
 
 /**
- * The counts in the bars. Phase 2 shows progress toward 1.6x the draft; phase 3 shows
- * how much has come off and warns below the 1.3x floor.
+ * The counts in the bars. Words in the top bar, structures in the bottom one.
+ *
+ * The structure count is the one to read. Word count says how much you wrote;
+ * connective markers say how much of it carries a cause, a consequence, a contrast, or
+ * a specific — the thing the phase actually asked for, and the thing padding cannot
+ * fake. See lib/structures.ts for what is and is not counted.
  *
  * The warning uses `--accent` and plain words. Nothing in this app is ever red, and
  * falling below the floor is information, not a failure.
@@ -155,6 +161,8 @@ function updateMetrics(a: ActiveSession): void {
     case 'draft': {
       const n = words(a.texts.draft);
       if (metric) metric.textContent = `${n} ${n === 1 ? 'word' : 'words'}`;
+      // Nothing is measured in phase 1. Counting structures here would turn drafting
+      // into editing, which is what the phase split exists to prevent.
       if (foot) foot.textContent = '';
       break;
     }
@@ -164,7 +172,10 @@ function updateMetrics(a: ActiveSession): void {
       const target = Math.ceil(draftCount * TARGET_RATIO);
       if (metric) metric.textContent = `${n} / ${target} words`;
       if (foot) {
-        foot.textContent = draftCount > 0 ? `${(n / draftCount).toFixed(2)}× the draft` : '';
+        const added = structures(a.texts.expand) - structures(a.texts.draft);
+        const ratio = draftCount > 0 ? `${(n / draftCount).toFixed(2)}× the draft` : '';
+        const built = `${added >= 0 ? '+' : ''}${added} ${added === 1 || added === -1 ? 'structure' : 'structures'}`;
+        foot.textContent = ratio ? `${ratio} · ${built}` : built;
         foot.className = 'note';
       }
       break;
@@ -175,13 +186,24 @@ function updateMetrics(a: ActiveSession): void {
       const from = words(a.texts.expand);
       if (metric) metric.textContent = `${n} / ${from} words`;
       if (foot) {
+        const had = structures(a.texts.expand);
+        const kept = structures(a.texts.tighten);
         const floor = Math.ceil(draftCount * FLOOR_RATIO);
-        if (draftCount > 0 && n < floor) {
-          foot.textContent = `below ${FLOOR_RATIO}× the draft — that is structure, not scaffolding`;
+        const pct = from > 0 ? Math.round((1 - n / from) * 100) : 0;
+
+        // The floor is a word count, and on its own it misreads a good session. Cutting
+        // hard while every because-clause survives is the drill working, not padding
+        // being exposed — so the warning needs both halves to be true.
+        if (draftCount > 0 && n < floor && kept < had) {
+          foot.textContent = `below ${FLOOR_RATIO}× the draft, and ${had - kept} of ${had} structures went with it`;
           foot.className = 'note warn';
-        } else if (from > 0) {
-          const pct = Math.round((1 - n / from) * 100);
-          foot.textContent = pct > 0 ? `cut ${pct}%` : '';
+        } else {
+          const parts: string[] = [];
+          if (pct > 0) parts.push(`cut ${pct}%`);
+          if (had > 0) {
+            parts.push(kept >= had ? `all ${had} structures held` : `${kept} of ${had} structures held`);
+          }
+          foot.textContent = parts.join(' · ');
           foot.className = 'note';
         }
       }

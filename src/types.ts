@@ -57,6 +57,22 @@ export interface Settings {
 
 export type View = 'start' | 'drill' | 'history' | 'session' | 'settings' | 'why';
 
+/**
+ * Which number the history chart and list are showing.
+ *
+ * `structures` is the default because it is the honest one: it counts the causes,
+ * consequences, and contrasts you attached, and padding cannot raise it. `ratio` is
+ * the volume measure, kept one click away.
+ */
+export type Series = 'structures' | 'ratio';
+
+/** A sentence from an earlier session, shown beside today's after finishing. */
+export interface Echo {
+  /** ISO 8601, the date of the session it came from. */
+  date: string;
+  sentence: string;
+}
+
 /** The prompt chosen on the start screen, before the clock starts. */
 export interface Pending {
   prompt: string;
@@ -69,10 +85,17 @@ export interface AppState {
   page: number;
   /** Which session the detail view is showing. */
   detailId: string | null;
+  /** Which number history is plotting. Not persisted — it resets to the default. */
+  series: Series;
   pending: Pending | null;
   active: ActiveSession | null;
-  /** Summary line shown on the start screen right after finishing. */
-  lastSaved: Counts | null;
+  /** The session just finished, summarised on the start screen. */
+  lastSaved: Session | null;
+  /**
+   * The old sentence shown beside the new one. Drawn once when the session is banked,
+   * because a comparison that reshuffles on every render is not a comparison.
+   */
+  echo: Echo | null;
   confirmWipe: boolean;
   /** Transient message on the settings screen, for example after an import. */
   notice: string;
